@@ -16,6 +16,7 @@ Plug 'catppuccin/nvim'
 Plug 'nvim-tree/nvim-tree.lua'
 Plug 'neovim/nvim-lspconfig'
 Plug 'tpope/vim-fugitive'
+Plug '3rd/image.nvim'
 
 
 " Plug 'nvim-lua/plenary.nvim'
@@ -46,7 +47,6 @@ Plug 'ggml-org/llama.vim'
 
 "Plug 'huggingface/llm.nvim'
 
-autocmd! VimEnter * lua require('leap').set_default_keymaps()
 
 call plug#end()
 
@@ -291,7 +291,8 @@ nnoremap <leader>G :GGrep<Space>
 ]])
 
 vim.api.nvim_set_keymap('t', 'jk', '<C-\\><C-n>', {noremap = true})
-vim.api.nvim_set_keymap('t', 'kj', '<C-\\><C-n>', {noremap = true})
+-- kj goes to the program as Esc (Claude Code's vim mode: prompt normal mode); jk leaves terminal mode.
+vim.api.nvim_set_keymap('t', 'kj', '<Esc>', {noremap = true})
 
 -- lsp configuration and lsp keybindings
 require'lspconfig'.pyright.setup{}
@@ -311,7 +312,7 @@ cmp.setup({
   },
   mapping = cmp.mapping.preset.insert({
     ['<C-d>'] = cmp.mapping.scroll_docs(-4),
-    ['<C-f>'] = cmp.mapping.scroll_docs(4),
+    -- ['<C-f>'] = cmp.mapping.scroll_docs(4),
     ['<C-Space>'] = cmp.mapping.complete(),
     ['<C-e>'] = cmp.mapping.close(),
     ['<CR>'] = cmp.mapping.confirm({ select = true }),
@@ -386,7 +387,9 @@ vim.keymap.set('n', '<leader>fh', builtin.help_tags, {})
 
 -- main intended use is for sending current line to terminal buffer
 vim.keymap.set('n', '<leader>tl', 'yy<C-w>w:put!<CR><C-w>p<C-w>wa', {})
-vim.keymap.set('n', '<leader>tv', 'vipy<C-w>w:put!<CR><C-w>p<C-w>wa', {})
+-- vim.keymap.set('n', '<leader>tv', 'vipy<C-w>w:put!<CR><C-w>p<C-w>wa', {})
+-- this version leaves cursor in terminal buffer
+vim.keymap.set('n', '<leader>tv', 'vipy<C-w>w:put!<CR>i<CR><C-\\><C-n><C-w>p', {})
 vim.keymap.set('v', '<leader>tt', 'y<C-w>w:put!<CR><C-w>p<C-w>wa', {})
 vim.keymap.set('n', '<leader>r', builtin.lsp_references, {})
 
@@ -406,6 +409,27 @@ vim.api.nvim_set_keymap('n', '<leader>aa', '<cmd>AiderQuickAddFile<cr>', {norema
 vim.api.nvim_set_keymap('n', '<leader>am', '<cmd>AiderQuickDropFile<cr>', {noremap = true})
 
 require('snacks').setup()
+
+-- image.nvim: sixel because the terminals here (iTerm2 through tmux) have no kitty graphics protocol.
+-- bin/magick keeps each sixel under tmux's 1 MiB limit; image.nvim prefers `magick` when it is on PATH.
+vim.env.PATH = vim.fn.stdpath('config') .. '/bin:' .. vim.env.PATH
+require('image').setup({
+  backend = 'sixel',
+  processor = 'magick_cli',
+})
+
+-- Black background in terminal splits. Stays below `colo`: a colorscheme change clears the group.
+vim.api.nvim_set_hl(0, 'TermBg', { bg = '#000000' })
+vim.api.nvim_create_autocmd('TermOpen', {
+  callback = function()
+    vim.opt_local.winhighlight = 'Normal:TermBg'
+    vim.opt_local.scrollback = 100000   -- the maximum; the default is 10000
+  end,
+})
+
+-- Claude Code started from a terminal split uses its classic renderer, so the conversation is in the terminal
+-- buffer and normal-mode motions work on it. Outside nvim it keeps its own setting.
+vim.env.CLAUDE_CODE_DISABLE_ALTERNATE_SCREEN = '1'
 
 -- Aider configuration
 require("nvim_aider").setup({
@@ -461,6 +485,8 @@ require('minuet').setup {
         },
     },
 }
+
+require('leap').set_default_keymaps()
 
 --require('llm').setup({
 --  -- cf Setup

@@ -148,7 +148,6 @@ source ~/.shrc
 export NVM_DIR="$HOME/.nvm"
 [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"  # This loads nvm
 [ -s "$NVM_DIR/bash_completion" ] && \. "$NVM_DIR/bash_completion"  # This loads nvm bash_completion
-eval "$(/bin/brew shellenv)"
 
 eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
 . "$HOME/.cargo/env"
@@ -167,21 +166,34 @@ else
     fi
 fi
 unset __conda_setup
-# <<< conda initialize <<
+# <<< conda initialize <<<
 
-## >>> conda initialize >>>
+## >>> conda initialize (anaconda3 - disabled) >>>
 ## !! Contents within this block are managed by 'conda init' !!
-#__conda_setup="$('/home/ollie/miniconda3/bin/conda' 'shell.bash' 'hook' 2> /dev/null)"
+#__conda_setup="$('/home/ollie/anaconda3/bin/conda' 'shell.bash' 'hook' 2> /dev/null)"
 #if [ $? -eq 0 ]; then
 #    eval "$__conda_setup"
 #else
-#    if [ -f "/home/ollie/miniconda3/etc/profile.d/conda.sh" ]; then
-#        . "/home/ollie/miniconda3/etc/profile.d/conda.sh"
+#    if [ -f "/home/ollie/anaconda3/etc/profile.d/conda.sh" ]; then
+#        . "/home/ollie/anaconda3/etc/profile.d/conda.sh"
 #    else
-#        export PATH="/home/ollie/miniconda3/bin:$PATH"
+#        export PATH="/home/ollie/anaconda3/bin:$PATH"
 #    fi
 #fi
 #
 #unset __conda_setup
+## <<< conda initialize (anaconda3 - disabled) <<<
 
 bind -x '"\C-uedit-command-line": edit-command-line'
+
+
+
+# Run neofetch if it exists
+if command -v neofetch &> /dev/null; then
+    neofetch
+fi
+export PATH="$HOME/bin:$PATH"
+
+# Add to ~/.bashrc
+osc52() { printf "\033]52;c;%s\a" "$(cat | base64 -w0)"; }
+alias pbcopy='osc52'
