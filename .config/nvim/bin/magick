@@ -1,18 +1,32 @@
 #!/bin/bash
-# `magick` for image.nvim on a host that has only ImageMagick 6 (convert, identify), with one addition: a sixel
-# written to stdout is kept under LIMIT bytes by shrinking the image. tmux before 3.6 silently drops an escape
-# sequence longer than 1 MiB, so a larger sixel never reaches the terminal. With tmux >= 3.6 raise
-# `input-buffer-size` there and delete this file.
+# `magick` for image.nvim, with one addition: a sixel written to stdout is kept under LIMIT bytes by shrinking
+# the image. tmux before 3.6 silently drops an escape sequence longer than 1 MiB, so a larger sixel never
+# reaches the terminal. With tmux >= 3.6 raise `input-buffer-size` there and delete this file.
+# Uses ImageMagick 7's real `magick` when one is on PATH, else ImageMagick 6's convert and identify.
 LIMIT=1000000
 
-[ "$1" = identify ] && { shift; exec identify "$@"; }
+self_dir=$(cd "$(dirname "$0")" && pwd)
+real=
+IFS=: read -ra dirs <<< "$PATH"
+for d in "${dirs[@]}"; do
+    [ "$d" != "$self_dir" ] && [ -x "$d/magick" ] && { real="$d/magick"; break; }
+done
+if [ -n "$real" ]; then
+    identify() { "$real" identify "$@"; }
+    convert() { "$real" "$@"; }
+else
+    identify() { command identify "$@"; }
+    convert() { command convert "$@"; }
+fi
+
+[ "$1" = identify ] && { shift; identify "$@"; exit; }
 [ "$1" = convert ] && shift
-[ "${!#}" = sixel:- ] || exec convert "$@"
+[ "${!#}" = sixel:- ] || { convert "$@"; exit; }
 
 out=$(mktemp) || exit 1
 trap 'rm -f "$out"' EXIT
 for percent in 100 80 65 50 40 30 20; do
     convert "${@:1:$#-1}" -resize "$percent%" sixel:- > "$out" || exit 1
-    [ "$(stat -c %s "$out")" -le "$LIMIT" ] && break
+    [ "$(wc -c < "$out")" -le "$LIMIT" ] && break
 done
 cat "$out"

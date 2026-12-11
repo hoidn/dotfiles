@@ -7,9 +7,11 @@ Plug 'junegunn/seoul256.vim'
 Plug 'nvim-lua/plenary.nvim'
 Plug 'MunifTanjim/nui.nvim'
 Plug 'dpayne/CodeGPT.nvim'
-Plug '/home/ollie/Documents/magma-nvim', { 'do': ':UpdateRemotePlugins' }
+if isdirectory(expand('/home/ollie/Documents/magma-nvim'))
+  Plug '/home/ollie/Documents/magma-nvim', { 'do': ':UpdateRemotePlugins' }
+endif
 Plug 'neomake/neomake'
-Plug 'ggandor/leap.nvim'
+Plug 'https://codeberg.org/andyg/leap.nvim'
 Plug 'folke/snacks.nvim'
 Plug 'GeorgesAlkhouri/nvim-aider'
 Plug 'catppuccin/nvim'
@@ -32,7 +34,7 @@ Plug 'hrsh7th/cmp-cmdline'
 "Plug 'hrsh7th/cmp-vsnip' -- For snippet support
 "Plug 'hrsh7th/vim-vsnip' -- Snippet engine
 Plug 'nvim-telescope/telescope.nvim'
-Plug 'nvim-telescope/telescope-fzf-native.nvim'
+Plug 'nvim-telescope/telescope-fzf-native.nvim', { 'do': 'make' }
 Plug 'tzachar/fuzzy.nvim'
 Plug 'tzachar/cmp-fuzzy-path'
 
@@ -41,6 +43,7 @@ Plug 'junegunn/fzf', { 'do': { -> fzf#install() } }
 Plug 'junegunn/fzf.vim'
 
 Plug 'milanglacier/minuet-ai.nvim'
+Plug 'saghen/blink.lib'  " required by blink.cmp v2
 Plug 'Saghen/blink.cmp'
 
 Plug 'ggml-org/llama.vim'
@@ -295,7 +298,7 @@ vim.api.nvim_set_keymap('t', 'jk', '<C-\\><C-n>', {noremap = true})
 vim.api.nvim_set_keymap('t', 'kj', '<Esc>', {noremap = true})
 
 -- lsp configuration and lsp keybindings
-require'lspconfig'.pyright.setup{}
+vim.lsp.enable('pyright')
 vim.api.nvim_set_keymap('n', 'gd', '<cmd>lua vim.lsp.buf.definition()<CR>', {noremap=true, silent=true})
 vim.api.nvim_set_keymap('n', 'gb', '<cmd>split<CR><cmd>lua vim.lsp.buf.definition()<CR>', {noremap=true, silent=true})
 vim.api.nvim_set_keymap('n', 'gr', '<cmd>lua vim.lsp.buf.references()<CR>', {noremap=true, silent=true})
@@ -394,9 +397,9 @@ vim.keymap.set('v', '<leader>tt', 'y<C-w>w:put!<CR><C-w>p<C-w>wa', {})
 vim.keymap.set('n', '<leader>r', builtin.lsp_references, {})
 
 -- Jump to next diagnostic
-vim.keymap.set('n', '<leader>o', vim.diagnostic.goto_next, {noremap = true, silent = true})
+vim.keymap.set('n', '<leader>o', function() vim.diagnostic.jump({ count = 1, float = true }) end, {noremap = true, silent = true})
 -- Jump to previous diagnostic
-vim.keymap.set('n', '<leader>g', vim.diagnostic.goto_prev, {noremap = true, silent = true})
+vim.keymap.set('n', '<leader>g', function() vim.diagnostic.jump({ count = -1, float = true }) end, {noremap = true, silent = true})
 
 -- aider keymaps
 vim.api.nvim_set_keymap('n', '<leader>a/', '<cmd>AiderTerminalToggle<cr>', {noremap = true})
@@ -486,7 +489,9 @@ require('minuet').setup {
     },
 }
 
-require('leap').set_default_keymaps()
+-- leap: set_default_keymaps() is gone; these are the mappings its README recommends.
+vim.keymap.set({ 'n', 'x', 'o' }, 's', '<Plug>(leap)')
+vim.keymap.set('n', 'S', '<Plug>(leap-from-window)')
 
 --require('llm').setup({
 --  -- cf Setup
